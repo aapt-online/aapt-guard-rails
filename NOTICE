@@ -1,0 +1,7 @@
+aapt-guard-rails
+Copyright 2026 AAPT
+
+This product includes software developed at AAPT (https://aapt.online).
+
+Portions of the detection engine and CVSS-A scoring are derived from the AAPT
+platform and vendored here under the Apache License, Version 2.0.

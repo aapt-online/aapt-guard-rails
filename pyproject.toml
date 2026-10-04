@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aapt-guard-rails"
+version = "0.1.0"
+description = "OWASP-mapped, CVSS-scored AI-security guardrails for LLM gateways (LiteLLM and more)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "AAPT" }]
+keywords = ["llm", "security", "guardrails", "litellm", "prompt-injection", "dlp", "owasp", "mitre-atlas"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Topic :: Security",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Typing :: Typed",
+]
+dependencies = []                      # core is pure-Python, dependency-free
+
+[project.optional-dependencies]
+litellm = ["litellm>=1.100,<2"]
+dev = ["pytest", "pytest-asyncio"]
+
+[project.urls]
+Homepage = "https://aapt.online"
+Source = "https://github.com/aapt-online/aapt-guard-rails"
+Issues = "https://github.com/aapt-online/aapt-guard-rails/issues"
+Changelog = "https://github.com/aapt-online/aapt-guard-rails/blob/main/CHANGELOG.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aapt_guard_rails"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

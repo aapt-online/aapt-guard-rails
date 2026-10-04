@@ -1,0 +1,16 @@
+# Minimal LiteLLM proxy config with the AAPT guardrail on pre_call + post_call.
+#   pip install "litellm[proxy]" aapt-guard-rails
+#   AAPT_GUARDRAIL_POSTURE=block litellm --config examples/litellm-config.yaml
+model_list:
+  - model_name: gpt-4o
+    litellm_params:
+      model: openai/gpt-4o
+      api_key: os.environ/OPENAI_API_KEY
+
+guardrails:
+  - guardrail_name: "aapt"
+    litellm_params:
+      guardrail: aapt_guard_rails.adapters.litellm.guardrail.AAPTGuardrail
+      mode: [pre_call, post_call]
+      default_on: true
+      # posture from env AAPT_GUARDRAIL_POSTURE (observe|block); start in observe.
