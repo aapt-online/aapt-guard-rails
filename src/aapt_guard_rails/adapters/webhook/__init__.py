@@ -1,0 +1,2 @@
+from aapt_guard_rails.adapters.webhook.app import create_app
+__all__ = ["create_app"]

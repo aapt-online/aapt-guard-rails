@@ -6,6 +6,14 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-17
+### Added
+- `adapters/mcp` — transparent MCP proxy guardrail (`[mcp]` extra). Inspects every
+  `tools/call`; blocks forbidden tool calls inline (JSON-RPC error) or flags + forwards.
+- `adapters/webhook` — Portkey "Bring Your Own Guardrails" webhook server (`[webhook]`
+  extra); generic to any gateway that calls an external guardrail endpoint.
+- Optional extras: `[mcp]`, `[webhook]`.
+
 ## [0.1.0] - 2026-10-03
 ### Added
 - First public release: an OWASP-mapped, CVSS-scored AI-security guardrail for

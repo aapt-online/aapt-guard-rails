@@ -100,6 +100,23 @@ Add a package under `adapters/`. The core (`analyze_prompt` / `analyze_output`) 
 gateway-agnostic — an adapter only **normalizes** the host's payloads into text +
 tool calls and **maps** verdicts to the host's block mechanism.
 
+## Other gateways (beyond LiteLLM)
+
+The LiteLLM adapter is the primary, supported integration. Two more adapters exist for
+other hosts (same core, same CVSS-A/OWASP scoring):
+
+- **MCP** — a transparent proxy in front of an MCP server. Install `"[mcp]"`, then:
+  ```bash
+  AAPT_GUARDRAIL_POSTURE=block python -m aapt_guard_rails.adapters.mcp --upstream https://your-mcp-server
+  ```
+  Forbidden `tools/call` are blocked inline (JSON-RPC error) or flagged + forwarded.
+
+- **Webhook (Portkey & any webhook-capable gateway)** — install `"[webhook]"`, then:
+  ```bash
+  python -m aapt_guard_rails.adapters.webhook   # serves the guardrail at :8788
+  ```
+  Point your gateway's custom-guardrail webhook at it; a violation returns `verdict:false`.
+
 ## Development
 
 ```bash
