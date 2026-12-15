@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "aapt-guard-rails"
-version = "0.2.0"
+version = "0.3.0"
 description = "OWASP-mapped, CVSS-scored AI-security guardrails for LLM gateways (LiteLLM and more)."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
 authors = [{ name = "AAPT" }]
-keywords = ["llm", "security", "guardrails", "litellm", "prompt-injection", "dlp", "owasp", "mitre-atlas"]
+keywords = ["llm", "security", "guardrails", "litellm", "openshell", "prompt-injection", "dlp", "owasp", "mitre-atlas"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
@@ -29,7 +29,9 @@ dependencies = []                      # core is pure-Python, dependency-free
 litellm = ["litellm>=1.100,<2"]
 mcp = ["starlette>=0.40", "httpx>=0.27", "uvicorn>=0.30"]
 webhook = ["fastapi>=0.110", "uvicorn>=0.30"]
-dev = ["pytest", "pytest-asyncio", "starlette>=0.40", "httpx>=0.27", "fastapi>=0.110"]
+openshell = ["grpcio>=1.60", "protobuf>=7.35,<8", "PyJWT[crypto]>=2.8"]   # gRPC supervisor middleware for OpenShell
+dev = ["pytest", "pytest-asyncio", "starlette>=0.40", "httpx>=0.27", "fastapi>=0.110",
+       "grpcio>=1.60", "protobuf>=7.35,<8", "PyJWT[crypto]>=2.8"]
 
 [project.urls]
 Homepage = "https://aapt.online"

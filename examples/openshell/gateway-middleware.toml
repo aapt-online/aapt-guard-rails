@@ -1,0 +1,30 @@
+# Append to the OpenShell gateway TOML (macOS: ~/.config/openshell/gateway.toml),
+# then restart the gateway (`brew services restart openshell`). The gateway calls
+# Describe at startup and refuses to start if the service is not reachable.
+#
+# Dev registration: plaintext gRPC, no bearer token. Run the service with
+#   AAPT_OPENSHELL_ALLOW_INSECURE=1 HOST=0.0.0.0 python -m aapt_guard_rails.adapters.openshell
+# Uninspectable LLM bodies: AAPT_OPENSHELL_ON_ERROR=auto (deny in block posture, forward in
+# observe; default) | deny | allow. OpenShell HTTP-hook stages are fail-closed by contract.
+[[openshell.supervisor.middleware]]
+name = "aapt-guard-rails"
+grpc_endpoint = "http://host.docker.internal:8790"   # must resolve from BOTH the gateway and the sandbox
+                                                      # supervisors: use the gateway-as-container recipe in smoke.sh,
+                                                      # or a LAN IP / hosts entry a host-run gateway can also reach
+allow_insecure_transport = true
+max_payload_bytes = 1048576          # <= what the service advertises (1 MiB default)
+timeout = "2s"
+
+# Production registration: TLS + gateway-minted EdDSA JWT. Run the service with
+#   AAPT_OPENSHELL_AUDIENCE=urn:openshell:extension:middleware:aapt-guard-rails \
+#   AAPT_OPENSHELL_GATEWAY_PUBLIC_KEY_FILE=/etc/aapt/openshell-jwt-public.pem \
+#   AAPT_OPENSHELL_GATEWAY_ID=openshell python -m aapt_guard_rails.adapters.openshell
+# behind a TLS terminator (grpc.aio insecure port + your own TLS front, or add
+# server credentials to create_server()).
+# [[openshell.supervisor.middleware]]
+# name = "aapt-guard-rails"
+# grpc_endpoint = "https://guardrails.internal:8790"
+# tls_ca_cert_path = "/etc/openshell/certs/guardrails-ca.pem"
+# audience = "urn:openshell:extension:middleware:aapt-guard-rails"
+# max_payload_bytes = 1048576
+# timeout = "2s"

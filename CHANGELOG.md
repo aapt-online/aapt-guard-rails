@@ -6,6 +6,23 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-16
+Tested against OpenShell 0.1.12 (gateway, Docker driver, streaming and authenticated registration).
+### Added
+- `adapters/openshell` — OpenShell supervisor middleware (`[openshell]` extra): a gRPC
+  service implementing `SupervisorMiddleware` + `HttpHooks` (OpenShell v0.1.12 contract,
+  protos vendored) that scores OpenAI/Anthropic request and response bodies (JSON + SSE)
+  of sandboxed agents before credential injection; EdDSA `openshell-ext+jwt` verification;
+  per-policy `config.posture`; TLS serving via `AAPT_OPENSHELL_TLS_*`; `examples/openshell/`
+  (policy, gateway TOML, fake upstream, smoke script). Verified end-to-end against OpenShell 0.1.12
+  incl. streaming and the authenticated (TLS + gateway JWT) registration.
+- `AAPT_OPENSHELL_ON_ERROR=auto|allow|deny` (OpenShell adapter only): what to do with an LLM body
+  that cannot be scored. `auto` (default) denies in `block` posture (`reason_code`
+  `aapt_inspection_error` / `aapt_uninspectable_body`, the latter answered at preflight) and
+  forwards in `observe`; such cases are logged at WARNING. Matches OpenShell's fail-closed
+  HTTP-hook contract; the LiteLLM, MCP and webhook adapters keep failing open. Verified live
+  against 0.1.12 with an HTTP/1.0 upstream (`UPSTREAM_HTTP_VERSION=1.0 examples/openshell/smoke.sh`).
+
 ## [0.2.0] - 2026-11-17
 ### Added
 - `adapters/mcp` — transparent MCP proxy guardrail (`[mcp]` extra). Inspects every

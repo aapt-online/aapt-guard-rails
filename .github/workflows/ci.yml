@@ -14,3 +14,13 @@ jobs:
       # install with litellm so the real-base contract test runs (catches API drift)
       - run: pip install -e ".[dev,litellm]"
       - run: pytest -q
+  openshell-adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # grpcio + PyJWT come from the openshell extra; kept out of the core-only matrix job
+      - run: pip install -e ".[dev,openshell]"
+      - run: pytest -q tests/test_openshell_adapter.py

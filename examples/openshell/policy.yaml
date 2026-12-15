@@ -1,0 +1,60 @@
+# OpenShell sandbox policy that routes every LLM call through aapt-guard-rails.
+#
+#   openshell sandbox create --name aapt-demo --policy examples/openshell/policy.yaml
+#
+# `network_policies` decides WHICH hosts the agent may reach (deny-by-default).
+# `network_middlewares` attaches the aapt-guard-rails service (registered in the
+# gateway TOML as `aapt-guard-rails`, see gateway-middleware.toml) to those hosts,
+# so every allowed request/response body is scored before credentials are injected.
+version: 1
+
+network_middlewares:
+  aapt-guard-rails:
+    name: AAPT guard rails
+    middleware: aapt-guard-rails          # = [[openshell.supervisor.middleware]].name in the gateway TOML
+    order: 10
+    config:
+      posture: block                      # or "observe": score + report findings, never deny
+    on_error: fail_closed                 # the only value OpenShell accepts for HTTP-hook services
+    endpoints:
+      include:
+        - api.openai.com
+        - api.anthropic.com
+        - host.openshell.internal         # local fake upstream used by the smoke test
+
+network_policies:
+  llm-apis:
+    name: LLM providers
+    endpoints:
+      - host: api.openai.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: POST
+              path: /v1/chat/completions
+      - host: api.anthropic.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: POST
+              path: /v1/messages
+    binaries:
+      - path: /usr/bin/curl
+      - path: /usr/bin/python3
+  local-fake-upstream:
+    name: Local OpenAI-compatible fake (smoke test only)
+    endpoints:
+      - host: host.openshell.internal
+        port: 18081
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: POST
+              path: /v1/chat/completions
+    binaries:
+      - path: /usr/bin/curl
