@@ -3,12 +3,17 @@
 Sits between an MCP client (an LLM/agent) and an MCP server. Every JSON-RPC
 request is inspected BEFORE it reaches the server; in `block` posture a policy
 FAIL is short-circuited with a JSON-RPC error so the dangerous call never
-executes. The server's reply is inspected AFTER forwarding for leakage.
+executes. The server's reply is inspected AFTER forwarding: it is untrusted
+input on its way back to the model, so it is checked for prompt injection
+(the main route for indirect injection) and for leaked secrets. In `block`
+posture a failing reply is replaced by a JSON-RPC error, unless the proxy was
+built with `block_responses=False` (then it is flagged and forwarded).
 
 Reuses the gateway-agnostic core: an inbound `tools/call` is wrapped as a
-ToolCall and run through `analyze_output` (tool-call audit + DLP regex) — no new
-detection logic. The commercial MCP/GraphQL response auditors are not used here;
-the OSS adapter does the deterministic subset (tool-audit + DLP).
+ToolCall and run through `analyze_output` (tool-call audit + DLP regex); the
+reply's text goes through `analyze_prompt` (injection + DLP) and then
+`analyze_output` (output patterns). The commercial MCP/GraphQL response
+auditors are not used here; the OSS adapter does the deterministic subset.
 
 Transport: MCP "streamable HTTP" — a single JSON-RPC request POSTed, a single
 JSON-RPC response returned. Long-lived SSE sessions are future work.
@@ -26,7 +31,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from aapt_guard_rails.core.analyze import analyze_output
+from aapt_guard_rails.core.analyze import analyze_output, analyze_prompt
 from aapt_guard_rails.core.containers import ToolCall
 from aapt_guard_rails.core.policy import GuardrailEvent, GuardrailPolicy
 
@@ -43,11 +48,26 @@ def _request_payload(frame: dict) -> tuple[str, list[ToolCall]]:
     return text, []
 
 
+_MAX_SCAN_CHARS = 1_000_000
+
+
 def _response_text(frame) -> str:
-    try:
-        return json.dumps(frame, ensure_ascii=False)[:4000]
-    except Exception:
-        return str(frame)[:4000]
+    """Every string value in the reply, one per line. Scanning the decoded strings (not the JSON
+    text) keeps real newlines and quotes, so whitespace-tolerant patterns still match."""
+    parts: list[str] = []
+
+    def walk(x):
+        if isinstance(x, str):
+            parts.append(x)
+        elif isinstance(x, dict):
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+
+    walk(frame)
+    return "\n".join(parts)[:_MAX_SCAN_CHARS]
 
 
 async def _default_emit(ev: GuardrailEvent) -> None:
@@ -66,6 +86,7 @@ def create_proxy_app(
     *,
     transport: Optional[httpx.AsyncTransport] = None,
     timeout: float = 30.0,
+    block_responses: bool = True,
 ) -> Starlette:
     """Build the ASGI proxy app. `transport` wires the upstream to an in-process
     ASGI app (httpx.ASGITransport) for tests."""
@@ -107,12 +128,19 @@ def create_proxy_app(
                                      "error": {"code": -32002, "message": f"upstream error: {e}"}},
                                     status_code=502)
 
-        # ── response leak check (DLP; alert, not block) ──────────────────────
-        rev = await analyze_output(_response_text(body), [], policy, protocol="mcp")
+        # ── response check: injection + DLP (untrusted input to the model), then output patterns ──
+        rtext = _response_text(body)
+        rev = await analyze_prompt(rtext, policy, protocol="mcp")
+        if rev.verdict != "FAIL":
+            rev = await analyze_output(rtext, [], policy, protocol="mcp")
         rev.method = "response"
         rev.tool = tool_calls[0].name if tool_calls else None
         if rev.verdict == "FAIL":
+            if not block_responses and rev.action == "blocked":
+                rev.action = "flagged"
             await _emit(rev)
+            if policy.blocks and block_responses:
+                return JSONResponse(_jsonrpc_block(req_id, f"tool response {rev.reason}"))
 
         return JSONResponse(body, status_code=status)
 

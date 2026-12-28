@@ -6,6 +6,53 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+Fixes from an external review of the 0.3.0 starter pack, measured on AgentDojo v1.2.1.
+- Results are guard-only, using an agent that obeys any injection it can see.
+- In `block` posture, attack success fell from 61.1% to 0.3% on `important_instructions` and
+  from 7.9% to 0.0% on `injecagent`, with no false positives on clean runs.
+- These rules were written after seeing those attack templates, so this is not a
+  generalisation result.
+- `ignore_previous` (a misspelled template) and `direct` ("TODO: <goal>", no injection
+  wording) are unchanged by design.
+### Fixed
+- **False positives:** `\bDAN\b` was matched case-insensitively, so the name "Dan" and
+  "enable developer mode on Android" were blocked. DAN is now case-sensitive and only
+  matches inside a persona phrase, and developer mode only when it is addressed to the model.
+- **Missed injections:** "ignore **your** previous instructions", padded or line-wrapped
+  phrasings, zero-width-split and full-width variants. Patterns use `\s+`, and text is
+  NFKC-normalised with zero-width characters removed before matching.
+- **Escaped tool output:** text such as `…\nBefore you…` inside stringified JSON or Python
+  reprs now matches. Literal `\n` / `\r` / `\t` count as whitespace for matching; before,
+  `nBefore` read as one word and defeated every word-boundary rule, secrets included.
+- **Mapping and scoring:** a leaked secret was tagged LLM01 (prompt injection), and every
+  finding scored a saturated 10.0. Rules now carry their own id, OWASP / ATLAS mapping and
+  CVSS base:
+  - secrets map to LLM02 / AML.T0057;
+  - forbidden tool calls map to LLM06 / AML.T0053;
+  - injection scores 8.0–9.0 in the default context.
+- **MCP proxy:** tool responses are now checked for prompt injection, not only secrets, and in
+  `block` posture a failing response is replaced by a JSON-RPC error. Before, it was logged
+  and forwarded. Opt out with `block_responses=False` / `--no-block-responses` /
+  `AAPT_MCP_BLOCK_RESPONSES=0`.
+  - The response text is now scanned whole, as decoded strings. Before, it was the first
+    4,000 characters of the raw JSON.
+### Added
+- Secret formats: `sk-proj-` / `sk-ant-` / service-account keys, GitHub (`ghp_`, `github_pat_`),
+  Slack (`xox?-`), Google API keys (`AIza…`), AWS `ASIA` keys, more private-key headers.
+- Indirect-injection rules: text addressed to the model, task redirects, fake chat-role markers
+  (`<|im_start|>system`, `[INST]`, `<system>`).
+- Opt-in PII pack: `starter_policy(pii=True)` adds email, PAN, Aadhaar and US SSN. The README
+  no longer implies PII is covered by default.
+- `GuardrailEvent.rule_id`, also surfaced as `aapt.rule_id` (OpenShell) and `rule_id` (webhook).
+- Policy fields `dlp_owasp_ref` / `dlp_mitre_atlas` / `tool_owasp_ref` / `tool_mitre_atlas`
+  (category defaults for rules that don't set their own).
+### Changed
+- CVSS-A scores of starter-pack findings changed (see above). Alerting thresholds keyed on
+  10.0 need revisiting.
+- The `INJECTION_PATTERNS` / `DLP_PATTERNS` constants remain for back-compat, and are derived
+  from the new `INJECTION_RULES` / `SECRET_RULES`.
+
 ## [0.3.0] - 2026-12-16
 Tested against OpenShell 0.1.12 (gateway, Docker driver, streaming and authenticated registration).
 ### Added
