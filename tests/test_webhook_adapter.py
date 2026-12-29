@@ -42,7 +42,7 @@ async def test_before_injection_verdict_false():
     await c.aclose()
     body = r.json()
     assert body["verdict"] is False
-    assert body["data"]["owasp_ref"] == "LLM01:2025" and body["data"]["cvss_a"] == 9.0
+    assert body["data"]["owasp_ref"] == "LLM01:2026" and body["data"]["cvss_a"] == 9.0
     assert body["data"]["rule_id"] == "inj-override"
 
 

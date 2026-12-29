@@ -246,7 +246,7 @@ async def test_request_block_posture_denies_prompt_injection():
     assert term.WhichOneof("result") == "deny"
     d = term.deny.diagnostics
     assert d.reason_code == "aapt_prompt_injection"
-    assert d.metadata["aapt.owasp_ref"] == "LLM01:2025" and d.metadata["aapt.cvss_a"] == "9.0"
+    assert d.metadata["aapt.owasp_ref"] == "LLM01:2026" and d.metadata["aapt.cvss_a"] == "9.0"
     assert d.metadata["aapt.rule_id"] == "inj-override"
     assert d.metadata["aapt.mitre_atlas"] and d.metadata["aapt.body_kind"] == "openai_chat"
     assert len(d.findings) == 1 and d.findings[0].type == "aapt.regex"

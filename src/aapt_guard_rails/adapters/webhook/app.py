@@ -76,6 +76,7 @@ def create_app(policy: Optional[GuardrailPolicy] = None,
                 "owasp_ref": ev.owasp_ref,
                 "mitre_atlas": ev.mitre_atlas,
                 "rule_id": ev.rule_id,
+                "owasp_asi": ev.owasp_asi,
             },
         }
 

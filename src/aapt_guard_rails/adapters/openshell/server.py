@@ -166,7 +166,7 @@ def _diagnostics(ev: Optional[GuardrailEvent], deny: bool, **extra: str) -> pb.M
         d.metadata.update({
             "aapt.cvss_a": str(ev.cvss_a), "aapt.severity": ev.severity or "",
             "aapt.owasp_ref": ev.owasp_ref or "", "aapt.mitre_atlas": ev.mitre_atlas or "",
-            "aapt.rule_id": ev.rule_id or "",
+            "aapt.rule_id": ev.rule_id or "", "aapt.owasp_asi": ev.owasp_asi or "",
         })
         d.findings.append(pb.Finding(
             type=f"aapt.{ev.detector}", label=f"{_LABELS.get(ev.detector, ev.detector)} ({ev.method})",

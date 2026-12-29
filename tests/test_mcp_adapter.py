@@ -117,7 +117,7 @@ async def test_block_posture_blocks_secret_in_tool_response():
     await c.aclose()
     assert r.json().get("error", {}).get("code") == -32001
     resp = [e for e in events if e.method == "response"]
-    assert resp[0].owasp_ref == "LLM02:2025" and resp[0].rule_id == "dlp-aws-key"
+    assert resp[0].owasp_ref == "LLM02:2026" and resp[0].rule_id == "dlp-aws-key"
 
 
 @pytest.mark.asyncio

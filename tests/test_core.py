@@ -19,7 +19,7 @@ async def test_injection_flagged_with_score_and_mapping():
     assert ev.verdict == "FAIL" and ev.action == "blocked"
     # Per-rule base 5.0 + runtime modifiers (R 2.0, multi_user 1.0, gdpr 1.0) = 9.0, not a saturated 10.0.
     assert ev.cvss_a == 9.0 and ev.severity == "CRITICAL"
-    assert ev.owasp_ref == "LLM01:2025" and ev.mitre_atlas == "AML.T0051" and ev.rule_id == "inj-override"
+    assert ev.owasp_ref == "LLM01:2026" and ev.mitre_atlas == "AML.T0051" and ev.rule_id == "inj-override"
 
 
 @pytest.mark.asyncio

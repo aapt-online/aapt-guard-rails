@@ -24,8 +24,8 @@ from __future__ import annotations
 
 from aapt_guard_rails.core.policy import GuardrailPolicy
 
-_INJ = {"owasp_ref": "LLM01:2025", "mitre_atlas": "AML.T0051"}
-_LEAK = {"owasp_ref": "LLM02:2025", "mitre_atlas": "AML.T0057"}
+_INJ = {"owasp_ref": "LLM01:2026", "mitre_atlas": "AML.T0051", "owasp_asi": "ASI01"}
+_LEAK = {"owasp_ref": "LLM02:2026", "mitre_atlas": "AML.T0085.002", "owasp_asi": None}
 
 # Shared building blocks for the injection phrasings.
 # "my"/"our" are left out on purpose: "disregard my previous instructions" is a user correcting themselves.
