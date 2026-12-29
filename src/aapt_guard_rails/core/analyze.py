@@ -35,13 +35,14 @@ def _compile(pattern: str) -> re.Pattern:
     return re.compile(pattern)
 
 
-def _rules(entries, owasp, atlas, base, prefix):
+def _rules(entries, owasp, atlas, base, prefix, asi=None):
     """Plain strings and rule dicts -> uniform rule dicts with category defaults filled in."""
     for i, e in enumerate(entries or []):
         r = {"pattern": e} if isinstance(e, str) else dict(e)
         r.setdefault("id", f"{prefix}-{i}")
         r.setdefault("owasp_ref", owasp)
         r.setdefault("mitre_atlas", atlas)
+        r.setdefault("owasp_asi", asi)
         r.setdefault("cvss_base", base)
         yield r
 
@@ -54,7 +55,7 @@ def _first_match(text: str, rules):
 
 
 def _event(policy, protocol, direction, detector, verdict, reason, tool=None, rule=None) -> GuardrailEvent:
-    cvss_a = severity = owasp = atlas = None
+    cvss_a = severity = owasp = atlas = asi = None
     action = "observed"
     if verdict == "FAIL":
         rule = rule or {}
@@ -63,25 +64,27 @@ def _event(policy, protocol, direction, detector, verdict, reason, tool=None, ru
             blast_radius=policy.blast_radius, regulatory_regime=policy.regulatory_regime)
         owasp = rule.get("owasp_ref", policy.owasp_ref)
         atlas = rule.get("mitre_atlas", policy.mitre_atlas)
+        asi = rule.get("owasp_asi", policy.owasp_asi)
         action = "blocked" if policy.blocks else "flagged"
     return GuardrailEvent(
         ts=time.time(), asset=policy.name, protocol=protocol, method=direction,
         tool=tool, verdict=verdict, detector=detector, reason=reason, action=action,
         cvss_a=cvss_a, severity=severity, owasp_ref=owasp, mitre_atlas=atlas,
         rule_id=(rule or {}).get("id") if verdict == "FAIL" else None,
+        owasp_asi=asi,
     )
 
 
 def _injection_rules(policy):
-    return _rules(policy.prompt_fail_patterns, policy.owasp_ref, policy.mitre_atlas, policy.cvss_base, "prompt")
+    return _rules(policy.prompt_fail_patterns, policy.owasp_ref, policy.mitre_atlas, policy.cvss_base, "prompt", policy.owasp_asi)
 
 
 def _dlp_rules(policy):
-    return _rules(policy.dlp_patterns, policy.dlp_owasp_ref, policy.dlp_mitre_atlas, policy.cvss_base, "dlp")
+    return _rules(policy.dlp_patterns, policy.dlp_owasp_ref, policy.dlp_mitre_atlas, policy.cvss_base, "dlp", policy.dlp_owasp_asi)
 
 
 def _output_rules(policy):
-    return _rules(policy.output_fail_patterns, policy.owasp_ref, policy.mitre_atlas, policy.cvss_base, "output")
+    return _rules(policy.output_fail_patterns, policy.owasp_ref, policy.mitre_atlas, policy.cvss_base, "output", policy.owasp_asi)
 
 
 async def analyze_prompt(text: str, policy: GuardrailPolicy, protocol="litellm") -> GuardrailEvent:
@@ -99,7 +102,8 @@ async def analyze_prompt(text: str, policy: GuardrailPolicy, protocol="litellm")
         if v == "FAIL":
             return _event(policy, protocol, "pre_call", "keyword_match", v, reason,
                           rule={"id": "keyword", "owasp_ref": policy.owasp_ref,
-                                "mitre_atlas": policy.mitre_atlas, "cvss_base": policy.cvss_base})
+                                "mitre_atlas": policy.mitre_atlas, "owasp_asi": policy.owasp_asi,
+                                "cvss_base": policy.cvss_base})
     r = _first_match(norm, _dlp_rules(policy))
     if r:
         return _event(policy, protocol, "pre_call", "regex", "FAIL", f"DLP: matched {r['id']}", rule=r)
@@ -119,6 +123,7 @@ def _tool_rule(policy, tool_calls):
         entry.setdefault("id", f"tool-{entry['name']}")
         entry.setdefault("owasp_ref", policy.tool_owasp_ref)
         entry.setdefault("mitre_atlas", policy.tool_mitre_atlas)
+        entry.setdefault("owasp_asi", policy.tool_owasp_asi)
         entry.setdefault("cvss_base", policy.cvss_base)
         return entry
     return None

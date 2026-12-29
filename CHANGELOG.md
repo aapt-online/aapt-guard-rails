@@ -6,6 +6,24 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+Standards refresh: findings now use the current editions of the standards they map to.
+**If you parse `owasp_ref`, read the first two points.**
+- **OWASP Top 10 for LLM Applications 2026.** Default tags moved from the 2025 edition to
+  the 2026 one, which renumbered the list. Prompt injection stays `LLM01` and sensitive
+  information disclosure stays `LLM02`; **forbidden tool calls change from `LLM06:2025` to
+  `LLM03:2026`** (Excessive Agency in both).
+- `owasp_2025(ref)` converts a 2026 tag to its 2025 ID for consumers that still key on
+  the older edition. Per-rule `owasp_ref` values you set yourself are passed through unchanged.
+- **OWASP Top 10 for Agentic Applications.** Events carry a new `owasp_asi` field:
+  `ASI01` (Agent Goal Hijack) for injection rules, `ASI02` (Tool Misuse and Exploitation)
+  for forbidden tool calls, and none for leaked secrets or PII. Policies and rule dicts
+  accept `owasp_asi`; the webhook body and the OpenShell `aapt.owasp_asi` metadata key expose it.
+- **MITRE ATLAS v2026.12.** Secret and PII findings map to `AML.T0085.002` (Data from AI
+  Services: Conversation Context and Memory). The previous ID, `AML.T0057`, was retired by
+  MITRE in ATLAS v2026.10.
+- No change to detection rules, scoring or blocking behaviour.
+
 ## [0.4.0] - 2026-12-29
 Fixes from an external review of the 0.3.0 starter pack, measured on AgentDojo v1.2.1.
 - Results are guard-only, using an agent that obeys any injection it can see.
