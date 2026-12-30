@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and this
 project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Changed
+- OpenShell example: `smoke.sh` takes `OPENSHELL_VERSION`, `OPENSHELL_GATEWAY_IMAGE`,
+  `OPENSHELL_SANDBOX_RUNTIME` and `OPENSHELL_GATEWAY_BIN` / `AAPT_MW_HOST`, pins
+  `supervisor_image` to the release tag, and exits with the gateway log instead of hanging when the
+  gateway fails to start. New `gateway-with-docker-driver.Dockerfile` builds a gateway image that
+  still carries the Docker compute driver, which OpenShell dropped from its image in 0.1.13.
+  Re-verified the adapter against OpenShell 0.1.15 (gateway, supervisor and sandbox runtime at that
+  tag): all probes, including the HTTP/1.0 SSE fail-closed case, behave exactly as on 0.1.12.
 
 ## [0.5.0] - 2026-12-30
 Standards refresh: findings now use the current editions of the standards they map to.
