@@ -88,6 +88,42 @@ detector, CVSS-A, OWASP and ATLAS fields. Prompt text is never logged.
   (`aapt_uninspectable_body` / `aapt_inspection_error`) and forwarded with a WARNING in
   `observe`. If the service is down, OpenShell denies the attached traffic.
 
+## OpenShell 0.1.13 and later: the gateway image has no Docker driver
+
+From 0.1.13 the core release no longer publishes the Docker, Podman and VM compute drivers;
+they moved to [ai-openshell/desktop](https://github.com/ai-openshell/desktop) and ship only
+inside the Linux deb/rpm packages ([ai-openshell/packages](https://github.com/ai-openshell/packages))
+and the macOS Homebrew formula. `quay.io/ai-openshell/gateway:0.1.15` (also `:latest`) exits with
+`compute driver binary openshell-driver-docker not found` when `OPENSHELL_COMPUTE_DRIVER=docker`,
+and the "Running the Gateway as a Container" page still documents the old recipe.
+
+To keep the container recipe on a laptop, build a derived image (see
+[`gateway-with-docker-driver.Dockerfile`](gateway-with-docker-driver.Dockerfile)):
+
+```bash
+# 1. the driver, from ai-openshell/desktop at the matching tag (Rust toolchain + zig for the cross-build)
+git clone --depth 1 --branch v0.1.15 https://github.com/ai-openshell/desktop.git && cd desktop
+cargo zigbuild --release -p openshell-driver-docker --target aarch64-unknown-linux-gnu.2.28
+# 2. the sandbox runtime, from the core release
+gh release download v0.1.15 --repo ai-openshell/openshell --pattern 'openshell-sandbox-aarch64-unknown-linux-musl.tar.gz'
+# 3. the image
+mkdir ctx && cp target/aarch64-unknown-linux-gnu/release/openshell-driver-docker ctx/ && tar -xzf openshell-sandbox-*.tar.gz -C ctx
+docker build -f examples/openshell/gateway-with-docker-driver.Dockerfile --build-arg OSV=0.1.15 -t aapt/openshell-gateway-docker:0.1.15 ctx
+# 4. the smoke test against it
+OPENSHELL_VERSION=0.1.15 OPENSHELL_GATEWAY_IMAGE=aapt/openshell-gateway-docker:0.1.15 \
+  OPENSHELL_SANDBOX_RUNTIME=/usr/local/libexec/openshell/openshell-sandbox sh examples/openshell/smoke.sh
+```
+
+Two settings matter in `gateway.toml` (the smoke script writes both): `sandbox_runtime_path`
+under `[openshell.drivers.docker]`, because the external driver no longer finds the sandbox
+binary by itself, and `supervisor_image = "quay.io/ai-openshell/supervisor:0.1.15"`, because a
+driver built from source reports a `dev` version and would otherwise pull `supervisor:dev`.
+
+A host-run gateway (`OPENSHELL_GATEWAY_BIN=…`) also works, but on Docker Desktop the
+middleware address must resolve from both the host and the supervisor containers, and
+containers cannot reach the Mac's LAN address; that needs a `host.docker.internal` entry in
+`/etc/hosts`, so the derived image is the simpler path.
+
 ## Troubleshooting: the five environment fixes we needed
 
 1. **`brew install` refuses with "Your Xcode is too outdated"**: Homebrew's own check, not
@@ -107,8 +143,9 @@ detector, CVSS-A, OWASP and ATLAS fields. Prompt text is never logged.
    gateway JWT signing bundle (`generate-certs`, `OPENSHELL_LOCAL_TLS_DIR`) because "docker
    sandboxes require launch-scoped gateway authentication", and the bind port equal to the
    published host port (sandboxes call back on `host.openshell.internal:<bind port>`). The
-   supervisor-binary bind-mount step in the 0.1.12 docs is stale: the supervisor runs from
-   `quay.io/ai-openshell/supervisor:0.1.12`.
+   supervisor-binary bind-mount step in the docs is stale: the supervisor runs from
+   `quay.io/ai-openshell/supervisor:<version>`. From 0.1.13 the same page's recipe fails outright
+   because the image has no Docker driver (see the section above).
 5. **`curl: not found` inside the sandbox**: the base image has no curl or python. Build the
    demo image above and pass `--from`. Policy `binaries` entries must be the real executable
    path (`/usr/bin/curl`).
